@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from self_improve_cli.domain import Message, Run
+from self_improve_cli.privacy import presidio_adapter
 from self_improve_cli.privacy.patterns import SECRET_TYPES, regex_scan
 from self_improve_cli.privacy.placeholders import PlaceholderMap
-from self_improve_cli.privacy.presidio_adapter import _presidio_failed, try_presidio
+from self_improve_cli.privacy.presidio_adapter import try_presidio
 from self_improve_cli.privacy.report import SanitizationReport
 
 AnonymizerBackend = Literal["auto", "presidio", "regex"]
@@ -64,7 +65,8 @@ def _redact_string(
             report.errors.append("Presidio backend requested but not installed")
         else:
             report.recognizer_version = "regex-fallback"
-            if _presidio_failed:
+            # Read the flag at call time: a name imported by value never changes.
+            if presidio_adapter._presidio_failed:
                 report.complete = False
                 report.errors.append("Presidio was available but failed during analysis")
     else:

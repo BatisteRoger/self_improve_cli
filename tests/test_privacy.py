@@ -7,6 +7,7 @@ are skipped automatically.
 """
 
 import re
+import sys
 
 import pytest
 
@@ -354,3 +355,35 @@ def test_regex_backend_skips_presidio_call(monkeypatch):
 
 def test_presidio_available_returns_bool():
     assert isinstance(is_presidio_available(), bool)
+
+
+def test_presidio_load_failure_is_remembered_and_not_retried(monkeypatch):
+    """A failed analyzer load is recorded once; later calls skip the load."""
+    import types
+
+    from self_improve_cli.privacy import presidio_adapter
+
+    constructed = 0
+
+    class _FailingAnalyzerEngine:
+        def __init__(self):
+            nonlocal constructed
+            constructed += 1
+            raise RuntimeError("model missing")
+
+    fake_module = types.ModuleType("presidio_analyzer")
+    fake_module.AnalyzerEngine = _FailingAnalyzerEngine  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "presidio_analyzer", fake_module)
+    monkeypatch.setattr(presidio_adapter, "_presidio_analyzer", None)
+    monkeypatch.setattr(presidio_adapter, "_presidio_failed", False)
+
+    assert presidio_adapter.try_presidio("first") is None
+    assert presidio_adapter._presidio_failed is True
+    assert presidio_adapter.try_presidio("second") is None
+    assert constructed == 1
+
+    # The redaction report sees the failure and marks itself incomplete.
+    _, report = anonymize_trace(_trace_with_text("Email alice@example.com here."))
+    assert report.recognizer_version == "regex-fallback"
+    assert not report.complete
+    assert any("failed during analysis" in e for e in report.errors)
