@@ -51,7 +51,7 @@ These are harder to fix and are tracked as known vulnerabilities. They are accep
 
 ### 4. Presidio model download and platform constraints
 
-**Risk:** Presidio depends on spaCy NLP models that must be downloaded separately. On platforms where spaCy wheels are unavailable (e.g., Python 3.14 at time of writing), Presidio cannot be installed and the CLI falls back to regex-only detection, which is less comprehensive.
+**Risk:** Presidio depends on a spaCy NLP model (`en_core_web_lg`), installed with the `privacy` extra. On platforms where spaCy wheels are unavailable (e.g., Python 3.14 at time of writing), Presidio cannot be installed and the CLI falls back to regex-only detection, which is less comprehensive.
 
 **Mitigation:** The sanitization report's `recognizer_version` field indicates whether Presidio or regex-fallback was used. Users should be aware that regex-fallback provides weaker coverage.
 

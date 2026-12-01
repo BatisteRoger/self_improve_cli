@@ -129,7 +129,9 @@ Extras:
 
 - `langsmith` — the LangSmith trace source, required for `fetch`/`list`
 - `privacy` — the Presidio NLP anonymizer (more PII coverage; without it, a
-  faster regex-only backend handles secrets and common patterns)
+  faster regex-only backend handles secrets and common patterns). It also
+  installs the spaCy model `en_core_web_lg` (about 400 MB download), so
+  Presidio never downloads it at runtime
 
 From a dev checkout managed with [uv](https://docs.astral.sh/uv/), prefix
 every command with `uv run` — do **not** call the
