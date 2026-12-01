@@ -42,6 +42,14 @@ Follow the `analyze-agent` skill: name the question, retrieve evidence via
 `navigate-traces`, verify before writing findings. If the target has an ATI
 doc, read it first (`self-improve ati show <name>`).
 
+When the task runs as an experiment over many examples, start from the
+worst-scoring ones (up to about 15): read each next to its reference and
+sort the failures by type of error, not by "wrong answer". The most
+frequent type names the candidate; one example alone is a hypothesis. When
+the target chains several prompts or stages, follow the trace back to the
+first output that is already wrong: that stage is where the candidate
+belongs, written for what its next stage needs.
+
 ### 4. Persist findings
 
 ```bash
@@ -102,7 +110,11 @@ receipts stay on disk for the next iteration.
 - **Same task across iterations.** Otherwise `compare` measures task
   difference, not intervention effect.
 - **Held-out honesty.** Do not tune the target on the same tasks you score
-  it with. Keep at least some eval tasks out of the diagnosis loop.
+  it with. Keep at least some eval tasks out of the diagnosis loop. A
+  candidate prompt carries rules, never eval content: no example input,
+  reference answer or real value copied from the dataset.
+- **Budget set up front.** Decide the number of iterations before the
+  first run, from the cost of one run; each one costs a full evaluation.
 - **Findings outlive sessions.** Persist them — cross-trace prevalence is
   what turns a hypothesis into a confirmed mechanism.
 - **The loop never applies changes by itself.** A human or the owning dev
