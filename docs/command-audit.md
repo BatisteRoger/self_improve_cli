@@ -7,6 +7,7 @@ Per-command status against the six contract criteria defined in `AGENTS.md` § E
 | Command | Predictable | Bounded | Connected | Honest | Recoverable | Composable (JSON) |
 |---------|:-:|:-:|:-:|:-:|:-:|:-:|
 | `thread` | ✓ turn numbers, trace IDs | ✓ previews cut to 120 chars, `--limit` with truncation flag | trace IDs + `fetch` next command | ✓ status derived and labeled, excerpts labeled as anonymized previews, missing tokens `n/a` | ✓ empty thread names the metadata keys and `--project` / URL | ✓ structured |
+| `scores` | ✓ experiment name like `fetch --experiment` | ✓ one row per feedback key, keys and numbers only | session ID; `fetch --experiment` to analyze traces | ✓ scored vs runs listed so far, numeric points shown when they differ from scored runs, non-numeric mean `n/a`, truncation stated | ✓ non-experiment and allowlist errors name the cause | ✓ structured |
 | `search` | ✓ L0 like `list-runs` | ✓ `--limit` on shown matches (all counted), `--max-scan` with `complete` flag | trace and run IDs per match, `fetch` next command | ✓ server filter printed (`scanned` is what it returned); excerpts anonymized | ✓ usage errors before any call | ✓ structured |
 | `skeleton` | ✓ | ✓ `--errors-only` | run IDs | ✓ | ✓ | ✓ structured |
 | `narrative` | ✓ | ✓ truncation, `--from/--to/--around-step`, `--budget` (header and omission markers counted; Markdown and JSON keep the same steps) | run IDs per step + omitted markers | ✓ | ✓ validates `--budget > 0` | ✓ structured |

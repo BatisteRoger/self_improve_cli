@@ -115,3 +115,47 @@ class ExperimentListing:
     conditions: dict[str, Any]
     runs: list[ExperimentRunRef]
     complete: bool = True
+
+
+def summarize_scores(listing: ExperimentListing) -> dict[str, Any]:
+    """Judge progress per feedback key: runs scored out of runs listed, and the mean.
+
+    `scored` counts the runs carrying the key, whatever the score. `numeric_points`
+    sums the numeric feedback points behind them (the source's per-run `n`): fewer
+    than `scored` when some notes have no numeric score, more when a run got
+    several numeric notes. `mean` averages the per-run means over the runs with a
+    numeric score; it is None when none is. Only keys and numbers: no comment.
+    """
+    total = len(listing.runs)
+    status_counts: dict[str, int] = {}
+    per_key: dict[str, dict[str, Any]] = {}
+    for run in listing.runs:
+        status = run.status or "unknown"
+        status_counts[status] = status_counts.get(status, 0) + 1
+        for fb in run.feedback:
+            acc = per_key.setdefault(fb.key, {"scored": 0, "points": 0, "scores": []})
+            acc["scored"] += 1
+            if fb.n is not None:
+                acc["points"] += fb.n
+            elif fb.score is not None:
+                acc["points"] += 1
+            if fb.score is not None:
+                acc["scores"].append(fb.score)
+    keys = [
+        {
+            "key": key,
+            "scored": acc["scored"],
+            "total": total,
+            "numeric_points": acc["points"],
+            "mean": sum(acc["scores"]) / len(acc["scores"]) if acc["scores"] else None,
+        }
+        for key, acc in sorted(per_key.items())
+    ]
+    return {
+        "experiment_name": listing.name,
+        "session_id": listing.session_id,
+        "runs": total,
+        "status_counts": dict(sorted(status_counts.items())),
+        "complete": listing.complete,
+        "keys": keys,
+    }

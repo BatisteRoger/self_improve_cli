@@ -1,4 +1,4 @@
-"""Discovery and ingestion commands — list, list-runs, list-projects, fetch.
+"""Discovery and ingestion commands — list, list-runs, list-projects, fetch, scores.
 
 These are the only commands that talk to LangSmith (besides `prompt pull`).
 Everything else operates on locally stored sanitized traces.
@@ -389,6 +389,44 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _format_scores(summary: dict[str, Any]) -> str:
+    total = summary["runs"]
+    statuses = ", ".join(f"{n} {s}" for s, n in summary["status_counts"].items()) or "none"
+    lines = [
+        f"## Judge scores: {summary['experiment_name']}",
+        "",
+        f"Runs listed: {total} ({statuses})",
+    ]
+    if not summary["complete"]:
+        lines.append("Listing truncated at the run cap: counts are partial.")
+    if not summary["keys"]:
+        lines.append("No feedback recorded yet.")
+        return "\n".join(lines)
+    lines += ["", "| Key | Scored | Mean |", "|-----|-------:|-----:|"]
+    for k in summary["keys"]:
+        mean = "n/a" if k["mean"] is None else f"{k['mean']:.3f}"
+        points = k["numeric_points"]
+        extra = f" ({points} numeric points)" if points != k["scored"] else ""
+        lines.append(f"| {k['key']} | {k['scored']}/{k['total']}{extra} | {mean} |")
+    lines += [
+        "",
+        "Scored = runs carrying the key / runs listed so far. A key a judge skips on "
+        "some examples never reaches the total: compare with a finished experiment.",
+    ]
+    return "\n".join(lines)
+
+
+def _cmd_scores(args: argparse.Namespace) -> int:
+    """Judge progress of an experiment from per-run feedback stats (no trace download)."""
+    from self_improve_cli.domain import summarize_scores
+    from self_improve_cli.sources.langsmith import LangSmithSource
+
+    listing = LangSmithSource().fetch_experiment(args.experiment)
+    summary = summarize_scores(listing)
+    _output(summary if args.format == "json" else _format_scores(summary), args)
+    return EXIT_OK
+
+
 def register(sub: argparse._SubParsersAction) -> None:
     """Register discovery commands on the given subparsers action."""
     # list
@@ -452,3 +490,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("trace_id", nargs="?", default=None)
     add_common_opts(p)
     p.set_defaults(func=_cmd_fetch)
+
+    # scores
+    p = sub.add_parser(
+        "scores",
+        help="L0: judge progress of an experiment — per feedback key, runs scored out of "
+        "runs listed and the mean score. Reads feedback stats only: no trace download, "
+        "no comment.",
+    )
+    p.add_argument("experiment", help="LangSmith experiment session name")
+    add_common_opts(p)
+    p.set_defaults(func=_cmd_scores)

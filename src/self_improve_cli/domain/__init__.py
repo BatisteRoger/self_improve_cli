@@ -15,6 +15,7 @@ from self_improve_cli.domain.experiment import (
     OutcomePolicy,
     outcome_from_policy,
     parse_outcome_key,
+    summarize_scores,
 )
 from self_improve_cli.domain.records import (
     Assessment,
@@ -58,5 +59,6 @@ __all__ = [
     "autofill_assessment",
     "outcome_from_policy",
     "parse_outcome_key",
+    "summarize_scores",
     "run_to_summary",
 ]
