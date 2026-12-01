@@ -146,6 +146,7 @@ self-improve fetch <trace_id>  # Download, anonymize, build all representations
 self-improve search --text "<text>" --since 14  # L0: how often an output appeared, anonymized excerpts
 self-improve fetch "<langsmith_run_url>"  # Same, from a run URL copied from the LangSmith UI
 self-improve fetch --experiment <name> --outcome-key "<key>>=0.5"  # Every run of an experiment
+self-improve scores <experiment>  # L0: judge progress per feedback key (scored/runs, mean), no download
 self-improve thread "<langsmith_thread_url>"  # L0: turns of a conversation (or a thread ID + --project)
 self-improve skeleton <trace_id>          # L1: structure and metrics
 self-improve narrative <trace_id>         # L2: read the trace story
