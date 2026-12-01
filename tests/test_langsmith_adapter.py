@@ -104,8 +104,10 @@ class _MockTraces:
         self._traces = traces or []
         self._runs = runs or []
         self.list_runs_calls: list[dict] = []
+        self.query_calls: list[dict] = []
 
     def query(self, **kwargs: Any) -> _AsyncPaginatorMock:
+        self.query_calls.append(kwargs)
         return _AsyncPaginatorMock(list(self._traces))
 
     async def list_runs(self, trace_id: str, *, project_id: str, **kwargs: Any) -> Any:
@@ -297,6 +299,19 @@ def test_list_root_runs_respects_limit(monkeypatch):
     summaries = source.list_root_runs(limit=5)
 
     assert len(summaries) == 5
+
+
+def test_list_root_runs_caps_page_size_at_api_maximum(monkeypatch):
+    """traces.query rejects page_size > 100; a larger limit is paginated, not sent."""
+    traces = [_MockTrace(root_run=_make_run(run_id=f"r{i}")) for i in range(150)]
+    client = _MockClient(traces=traces)
+
+    monkeypatch.setenv("LANGSMITH_PROJECT", "test-project")
+    source = LangSmithSource(client=client)
+    summaries = source.list_root_runs(limit=150)
+
+    assert client.traces.query_calls[0]["page_size"] == 100
+    assert len(summaries) == 150
 
 
 # ---------------------------------------------------------------------------

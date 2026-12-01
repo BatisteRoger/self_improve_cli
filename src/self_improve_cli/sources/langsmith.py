@@ -113,6 +113,10 @@ def build_search_filter(text: str | None, metadata: list[tuple[str, str]]) -> st
 # N regardless of age" behaviour.
 _LIST_MIN_START_DAYS = 90
 
+# The v2 traces API rejects page_size > 100 with a 400 ("page_size must not
+# exceed 100"). The paginator fetches further pages, so `limit` can exceed it.
+_TRACES_MAX_PAGE_SIZE = 100
+
 
 def _get_client(workspace_id: str | None = None) -> Any:
     """Build a LangSmith client from environment variables.
@@ -501,7 +505,7 @@ class LangSmithSource(TraceSource):
                 project_id=project_id,
                 selects=_LIST_SELECTS,
                 min_start_time=min_start,
-                page_size=min(limit, 1000),
+                page_size=min(limit, _TRACES_MAX_PAGE_SIZE),
             ):
                 results.append(trace)
                 if len(results) >= limit:
