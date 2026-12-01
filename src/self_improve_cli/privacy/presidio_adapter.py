@@ -24,10 +24,14 @@ def try_presidio(text: str) -> list[tuple[str, str, int, int]] | None:
     Entity names are normalized to the project's canonical names via
     PRESIDIO_ENTITY_MAP.
     """
-    global _presidio_analyzer
+    global _presidio_analyzer, _presidio_failed
     try:
         from presidio_analyzer import AnalyzerEngine  # type: ignore[import-not-found]
     except ImportError:
+        return None
+
+    if _presidio_failed and _presidio_analyzer is None:
+        # The analyzer failed to load earlier: do not retry on every string.
         return None
 
     try:

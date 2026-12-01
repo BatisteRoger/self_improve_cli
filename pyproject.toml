@@ -42,6 +42,9 @@ langsmith = [
 ]
 privacy = [
   "presidio>=2.2.361",
+  # spaCy model used by Presidio's default NLP engine. Declared here so
+  # installs and `uv sync` keep it; not published on PyPI, so pinned by URL.
+  "en-core-web-lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl",
 ]
 dev = [
   "ruff",
@@ -52,6 +55,9 @@ dev = [
 
 [project.scripts]
 self-improve = "self_improve_cli.cli.main:main"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # en-core-web-lg in the privacy extra
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/self_improve_cli"]
