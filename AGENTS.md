@@ -56,7 +56,7 @@ looking at the entire trace in context.
 
 1. **Token efficiency.** Every output is bounded and progressive. Start with cheap overviews, drill down only when needed.
 2. **Designed for agents first.** The CLI is the primary interface for an Analyst Agent. Humans can use it too, but agent ergonomics come first.
-3. **Privacy by default.** Traces are anonymized on ingestion. Raw retention is explicit and local-only. Anonymization is defense in depth, not a guarantee.
+3. **Privacy by default.** Traces are anonymized on ingestion. Raw retention is explicit and local-only. Anonymization is defense in depth, not a guarantee. Over-masking is intended: a false positive is preferred to a leak.
 4. **Deterministic and inspectable layers.** Representations and metrics are pure functions over sanitized data — recomputable, testable, traceable.
 5. **Clean boundaries and interoperability.** Provider-specific code stops at a source adapter. The core works on a canonical trace model.
 6. **Simple.** Minimum code that solves the problem, no speculative abstractions.
