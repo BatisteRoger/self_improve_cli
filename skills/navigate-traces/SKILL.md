@@ -129,3 +129,4 @@ agent.
 - Raw retention (`--keep-raw`) is explicit and local-only.
 - The sanitization report shows what was detected and replaced.
 - Anonymization is defense in depth, not a guarantee. Review before sharing.
+- Masking is deliberately broad: id fragments, ISINs or public names may show up as `<PHONE_n>`, `<IBAN_n>` and the like. This is a privacy choice, not a defect: do not report it as a bug. To cite a trace or run id, take it from the API metadata or the trace list, not from the anonymized text. Placeholders written by the traced agent itself (for example LiLa's `<PII__...>`) come from that agent, not from this CLI.
