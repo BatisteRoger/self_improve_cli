@@ -60,7 +60,10 @@ _LIST_SELECTS = [
     "COMPLETION_TOKENS",
 ]
 
-# Full field set for fetch_trace — everything _sdk_run_to_canonical reads.
+# Full field set for fetch_trace. _sdk_run_to_canonical maps the modeled
+# fields and keeps every other returned field in Run.extra, so a field missing
+# here is silently absent downstream. EXTRA carries invocation_params (bound
+# tools, model settings), read by the `tools` view.
 _FULL_SELECTS = [
     "ID",
     "TRACE_ID",
@@ -79,6 +82,7 @@ _FULL_SELECTS = [
     "OUTPUTS",
     "METADATA",
     "TAGS",
+    "EXTRA",
 ]
 
 # `search` (SLN-69): what matching and the result line need, nothing more.

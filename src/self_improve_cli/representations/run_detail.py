@@ -13,6 +13,7 @@ from self_improve_cli.representations.common import (
     _truncate,
     significant_runs,
 )
+from self_improve_cli.representations.tools import bound_tool_names
 
 
 def run_detail(
@@ -65,6 +66,10 @@ def run_detail(
         f"latency={_latency_s(run)}s error={run.error}",
         "",
     ]
+    if run.run_type == RunType.LLM:
+        names = bound_tool_names(run)
+        shown = "unknown (re-fetch the trace)" if names is None else ", ".join(names) or "none"
+        lines += [f"bound tools: {shown}", ""]
 
     # Navigation references (connectedness contract) — shown unless a single
     # section is requested (inputs_only/outputs_only focus on one section).

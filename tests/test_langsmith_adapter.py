@@ -10,8 +10,10 @@ from typing import Any
 
 import pytest
 
-from self_improve_cli.domain import RunType
+from self_improve_cli.domain import RunType, Trace
+from self_improve_cli.privacy import anonymize_trace
 from self_improve_cli.sources.langsmith import (
+    _FULL_SELECTS,
     LangSmithSource,
     _parse_run_type,
     _sdk_run_to_canonical,
@@ -230,6 +232,34 @@ def test_sdk_run_to_canonical_single_parent_run_id():
     run = _make_run(parent_run_ids=["only-parent"])
     canonical = _sdk_run_to_canonical(run)
     assert canonical.parent_run_id == "only-parent"
+
+
+def test_full_selects_request_extra():
+    """fetch_trace must ask for EXTRA: it carries the bound tools (SLN-62)."""
+    assert "EXTRA" in _FULL_SELECTS
+
+
+def test_bound_tools_survive_canonical_conversion_and_anonymization():
+    """extra.extra.invocation_params.tools reaches the stored run, anonymized."""
+    tools = [
+        {"type": "function", "function": {"name": "lookup_order", "parameters": {}}},
+        {
+            "type": "function",
+            "name": "send_reply",
+            "description": "Reply to the user at bob@example.com.",
+            "parameters": {"type": "object", "properties": {}},
+            "strict": True,
+        },
+    ]
+    sdk_run = _make_run()
+    sdk_run.extra = {"invocation_params": {"model": "test-model", "tools": tools}}
+    canonical = _sdk_run_to_canonical(sdk_run)
+
+    trace, _ = anonymize_trace(Trace(trace_id="trace-1", runs=[canonical]), backend="regex")
+    stored = trace.runs[0].extra["extra"]["invocation_params"]["tools"]
+    assert [stored[0]["function"]["name"], stored[1]["name"]] == ["lookup_order", "send_reply"]
+    assert "bob@example.com" not in str(stored)
+    assert "<EMAIL_" in stored[1]["description"]
 
 
 # ---------------------------------------------------------------------------
