@@ -154,6 +154,16 @@ def test_run_detail_full_context():
     assert "2+2 = 4." in detail
 
 
+def test_run_detail_lists_bound_tools_for_llm_runs():
+    tools = [{"type": "function", "function": {"name": "b"}}, {"type": "function", "name": "a"}]
+    bound = make_run("1", extra={"extra": {"invocation_params": {"tools": tools}}})
+    assert "bound tools: a, b" in run_detail([make_root(), bound], "run-1")
+    no_tools = make_run("2", extra={"extra": {"invocation_params": {}}})
+    assert "bound tools: none" in run_detail([make_root(), no_tools], "run-2")
+    not_stored = make_run("3")
+    assert "bound tools: unknown" in run_detail([make_root(), not_stored], "run-3")
+
+
 def test_run_detail_unknown_id_raises():
     runs = _mini_runs()
     import pytest

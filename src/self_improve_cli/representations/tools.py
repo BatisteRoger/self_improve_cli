@@ -11,6 +11,14 @@ _SCOPE_LABELS: dict[frozenset[str], str] = {
     frozenset(): "guardrails (no tools)",
 }
 
+# Label for LLM runs stored without LangSmith's run `extra` field (traces
+# fetched before `fetch` requested it): the bound tools cannot be known.
+_UNKNOWN_LABEL = "tools unknown"
+_UNKNOWN_HINT = (
+    "Bound tools unknown for {n} LLM run(s): the stored trace has no run `extra` "
+    "field (fetched by an older version). Re-fetch it: `self-improve fetch {trace_id}`."
+)
+
 # Fallback inference when no explicit label matches. We look for known
 # tool-name patterns to guess the scope.
 _SCOPE_PATTERNS: list[tuple[frozenset[str], str]] = [
@@ -20,12 +28,20 @@ _SCOPE_PATTERNS: list[tuple[frozenset[str], str]] = [
 ]
 
 
+def _tools_unknown(run: Run) -> bool:
+    """True when the run's LangSmith `extra` field was not stored at all."""
+    return not isinstance(run.extra.get("extra"), dict)
+
+
 def _extract_tools(run: Run) -> list[dict[str, Any]]:
     """Extract the tool definitions passed to an LLM run.
 
-    LangSmith stores these in extra.extra.invocation_params.tools as a list of
-    {"type": "function", "function": {"name", "description", "parameters"}}.
-    Returns an empty list if the run has no tools or the path is missing.
+    LangSmith stores these in extra.extra.invocation_params.tools, either in
+    the Chat Completions shape {"type": "function", "function": {"name",
+    "description", "parameters"}} or in the flat Responses API shape
+    {"type": "function", "name", "description", "parameters", "strict"}.
+    Returns an empty list if the run has no tools or the path is missing;
+    check ``_tools_unknown`` first to tell "no tools" from "not stored".
     """
     extra = run.extra.get("extra") or {}
     invocation_params = extra.get("invocation_params") or {}
@@ -43,6 +59,13 @@ def _tool_names(tools: list[dict[str, Any]]) -> frozenset[str]:
             if name:
                 names.append(name)
     return frozenset(names)
+
+
+def bound_tool_names(run: Run) -> list[str] | None:
+    """Sorted names of the tools bound to an LLM run, or None if unknown."""
+    if _tools_unknown(run):
+        return None
+    return sorted(_tool_names(_extract_tools(run)))
 
 
 def _infer_scope_label(tool_set: frozenset[str]) -> str:
@@ -67,9 +90,14 @@ def build_tools_overview(runs: list[Run]) -> str:
     if not llm_runs:
         return "# Tools\n\n(no LLM runs in this trace)\n"
 
-    # Group runs by tool-set signature
+    # Group runs by tool-set signature; runs whose tools were not stored are
+    # kept apart rather than counted as "no tools".
     groups: dict[frozenset[str], list[Run]] = {}
+    unknown: list[Run] = []
     for run in llm_runs:
+        if _tools_unknown(run):
+            unknown.append(run)
+            continue
         tools = _extract_tools(run)
         sig = _tool_names(tools)
         groups.setdefault(sig, []).append(run)
@@ -94,6 +122,8 @@ def build_tools_overview(runs: list[Run]) -> str:
         f"{len(llm_runs)} LLM runs, {len(ordered_sigs)} scope(s), {len(all_tools)} unique tool(s)",
         "",
     ]
+    if unknown:
+        lines += [_UNKNOWN_HINT.format(n=len(unknown), trace_id=root.trace_id), ""]
 
     # Column headers: scope label + run count
     col_labels = []
@@ -131,6 +161,11 @@ def build_tools_overview(runs: list[Run]) -> str:
         for rid in run_ids:
             lines.append(f"  - {rid}")
         lines.append("")
+    if unknown:
+        lines.append(f"**{_UNKNOWN_LABEL}** ({len(unknown)} run{'s' if len(unknown) > 1 else ''}):")
+        for run in unknown:
+            lines.append(f"  - {run.id}")
+        lines.append("")
 
     return "\n".join(lines) + "\n"
 
@@ -164,18 +199,23 @@ def build_tools_detail(runs: list[Run], tool_name: str | None = None) -> str:
             if scope_label not in tools_by_name[name][1]:
                 tools_by_name[name][1].append(scope_label)
 
+    root = runs[0] if runs else llm_runs[0]
+    n_unknown = sum(1 for r in llm_runs if _tools_unknown(r))
+    hint = _UNKNOWN_HINT.format(n=n_unknown, trace_id=root.trace_id) + "\n" if n_unknown else ""
+
     if tool_name and tool_name not in tools_by_name:
         available = sorted(tools_by_name.keys())
         return (
             f"# Tools (detail)\n\n"
             f"Tool '{tool_name}' not found in this trace.\n"
-            f"Available: {', '.join(available)}\n"
+            f"Available: {', '.join(available)}\n" + hint
         )
 
-    root = runs[0] if runs else llm_runs[0]
     selected = [tool_name] if tool_name else sorted(tools_by_name.keys())
 
     lines = [f"# Tools (detail) — trace {root.trace_id}", ""]
+    if hint:
+        lines += [hint.rstrip("\n"), ""]
 
     for name in selected:
         fn, scopes = tools_by_name[name]

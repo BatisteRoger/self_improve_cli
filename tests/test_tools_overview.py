@@ -35,10 +35,40 @@ class TestBuildToolsOverview:
         assert "no LLM runs" in result
 
     def test_no_tools_runs(self):
-        runs = [make_root(), make_llm("1", 100)]
+        """invocation_params recorded without tools: the run had no tools."""
+        runs = [make_root(), _llm_with_tools("1", [])]
         result = build_tools_overview(runs)
-        assert "guardrails" in result
-        assert "0 unique tool" in result or "1 scope" in result
+        assert "guardrails (no tools)" in result
+        assert "1 scope(s), 0 unique tool(s)" in result
+        assert "unknown" not in result
+
+    def test_run_without_stored_extra_is_unknown(self):
+        """A run fetched without the `extra` field is not labelled "no tools"."""
+        tools = [_make_tool_def("rag_tool", "desc")]
+        runs = [make_root(), make_llm("1", 100), _llm_with_tools("2", tools)]
+        result = build_tools_overview(runs)
+        assert "guardrails" not in result
+        assert "2 LLM runs, 1 scope(s), 1 unique tool(s)" in result
+        assert "Bound tools unknown for 1 LLM run(s)" in result
+        assert "self-improve fetch t1" in result
+        assert "**tools unknown** (1 run):\n  - run-1" in result
+
+    def test_flat_responses_api_tool_shape(self):
+        """Responses API tools are flat: {type, name, description, parameters, strict}."""
+        flat = {
+            "type": "function",
+            "name": "grep",
+            "description": "Search files.",
+            "parameters": {"type": "object", "properties": {}},
+            "strict": True,
+        }
+        runs = [make_root(), _llm_with_tools("1", [flat, _make_tool_def("read_file")])]
+        result = build_tools_overview(runs)
+        assert "1 scope(s), 2 unique tool(s)" in result
+        assert "grep" in result
+        detail = build_tools_detail(runs, tool_name="grep")
+        assert "## grep" in detail
+        assert "Search files." in detail
 
     def test_two_scopes_with_matrix(self):
         supervisor_tools = [
